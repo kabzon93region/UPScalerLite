@@ -1,0 +1,17 @@
+torch>=2.0.0
+torchvision
+numpy
+Pillow>=9.0.0
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+python-multipart
+pystray
+onnx
+onnxscript
+# GPU backends (optional, auto-selected):
+# torch-directml: pre-release only, install with: pip install --pre torch-directml
+torch-directml>=0.2.5.dev240914;python_version<"3.13"
+# openvino: Intel GPU optimization, Python 3.8-3.14
+openvino;python_version>="3.13"
+# onnxruntime-directml: DirectML for ONNX, Python 3.11-3.14, Windows only
+onnxruntime-directml;python_version>="3.11" and sys_platform=="win32"

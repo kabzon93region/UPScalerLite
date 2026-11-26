@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upscale WebUI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg0:#09090b;--bg1:#111113;--bg2:#18181b;--bg3:#1f1f23;--bg4:#27272a;
+  --border:#2e2e33;--border-hi:#3f3f46;--accent:#6366f1;--accent2:#818cf8;
+  --accent-bg:rgba(99,102,241,.08);--txt:#fafafa;--txt2:#a1a1aa;--txt3:#71717a;
+  --green:#22c55e;--red:#ef4444;--yellow:#eab308;
+  --r:10px;--r2:6px;
+}
+html,body{height:100%;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg0);color:var(--txt);font-size:13px;line-height:1.5}
+::selection{background:var(--accent);color:#fff}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Checkerboard background for transparency */
+.checker{background-image:
+  linear-gradient(45deg,#1a1a1e 25%,transparent 25%),
+  linear-gradient(-45deg,#1a1a1e 25%,transparent 25%),
+  linear-gradient(45deg,transparent 75%,#1a1a1e 75%),
+  linear-gradient(-45deg,transparent 75%,#1a1a1e 75%);
+  background-size:16px 16px;
+  background-position:0 0,0 8px,8px -8px,-8px 0;
+  background-color:#131316}
+
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* Header */
+.hdr{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0}
+.hdr .logo{font-size:17px;font-weight:700;letter-spacing:-.3px}.hdr .logo b{color:var(--accent)}
+.hdr .tag{font-size:10px;padding:2px 8px;background:var(--accent-bg);color:var(--accent2);border:1px solid rgba(99,102,241,.2);border-radius:20px;font-weight:600;letter-spacing:.3px}
+.hdr .tabs{display:flex;gap:2px;margin-left:16px}
+.hdr .tab{padding:5px 14px;border-radius:var(--r2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;color:var(--txt3);background:transparent;border:1px solid transparent}
+.hdr .tab:hover{color:var(--txt2);background:var(--bg2)}
+.hdr .tab.active{color:var(--txt);background:var(--accent);border-color:var(--accent)}
+
+/* Main */
+.main{display:flex;flex:1;overflow:hidden}
+
+/* Left panel */
+.left{width:320px;min-width:320px;display:flex;flex-direction:column;border-right:1px solid var(--border);background:var(--bg1)}
+.sec{padding:10px 14px;border-bottom:1px solid var(--border)}
+.sec:last-child{border-bottom:none;flex:1;display:flex;flex-direction:column;overflow:hidden}
+.sec-title{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.sec-title .dot{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+
+/* Drop zone */
+.dz{position:relative;border:1.5px dashed var(--border);border-radius:var(--r2);padding:16px 12px;text-align:center;cursor:pointer;transition:all .15s;background:var(--bg2)}
+.dz:hover,.dz.over{border-color:var(--accent);background:var(--accent-bg)}
+.dz.has{padding:4px;border-style:solid}
+.dz .ico{font-size:22px;color:var(--txt3);margin-bottom:4px}
+.dz .txt{font-size:12px;color:var(--txt2)}
+.dz .sub{font-size:10px;color:var(--txt3);margin-top:2px}
+.dz img{max-width:100%;max-height:80px;border-radius:var(--r2);display:block;margin:0 auto}
+.dz input{display:none}
+
+/* Form fields */
+.f{margin-bottom:8px}.f:last-child{margin-bottom:0}
+.f-label{font-size:10px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;display:flex;justify-content:space-between}
+.f-label .fv{color:var(--accent);font-weight:700;font-size:11px}
+select{width:100%;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);color:var(--txt);font-size:11px;outline:none;transition:border .15s;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+select:focus{border-color:var(--accent)}
+
+.txt-input{width:100%;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);color:var(--txt);font-size:11px;outline:none;transition:border .15s;font-family:inherit}
+.txt-input:focus{border-color:var(--accent)}
+.txt-input::placeholder{color:var(--txt3)}
+.input-row{display:flex;gap:6px;align-items:center}
+.input-row .txt-input{flex:1}
+.btn-sm{padding:5px 10px;border:1px solid var(--border);border-radius:var(--r2);background:var(--bg3);color:var(--txt2);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;white-space:nowrap}
+.btn-sm:hover{background:var(--bg4);color:var(--txt)}
+
+/* Folder picker modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(4px)}
+.modal-overlay.on{display:flex}
+.modal{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);width:440px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+.modal-hdr{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-hdr .title{font-size:13px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--txt3);cursor:pointer;font-size:16px;padding:4px}
+.modal-close:hover{color:var(--txt)}
+.modal-path{padding:8px 16px;border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center}
+.modal-path input{flex:1;padding:4px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);color:var(--txt);font-size:11px;font-family:'SF Mono','Fira Code',monospace;outline:none}
+.modal-path input:focus{border-color:var(--accent)}
+.modal-body{flex:1;overflow-y:auto;padding:8px 0;min-height:200px}
+.modal-item{padding:6px 16px;cursor:pointer;font-size:12px;color:var(--txt2);display:flex;align-items:center;gap:8px;transition:background .1s}
+.modal-item:hover{background:var(--bg2);color:var(--txt)}
+.modal-item .ico{font-size:14px;color:var(--txt3)}
+.modal-item.parent{color:var(--accent2);font-weight:600}
+.modal-footer{padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.modal-footer .btn{width:auto;padding:6px 16px}
+
+.slider-row{display:flex;align-items:center;gap:8px}
+.slider-row input[type=range]{flex:1;accent-color:var(--accent);height:2px;cursor:pointer}
+.sv{font-size:11px;color:var(--accent2);font-weight:700;min-width:24px;text-align:right}
+.f-hint{font-size:9px;color:var(--txt3);margin-top:2px}
+
+/* Buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;padding:7px;border:none;border-radius:var(--r2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn:active{transform:scale(.98)}
+.btn-p{background:var(--accent);color:#fff}.btn-p:hover{background:var(--accent2)}
+.btn-p:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn-s{background:var(--bg3);color:var(--txt2);border:1px solid var(--border)}.btn-s:hover{background:var(--bg4);color:var(--txt)}
+.btn-s:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btns{display:flex;gap:6px;margin-top:8px}.btns .btn{flex:1}
+
+/* Progress */
+.prog{display:none;margin-top:8px}
+.prog.on{display:block}
+.prog-bar{height:2px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:4px}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .4s ease;width:0}
+.prog-txt{font-size:10px;color:var(--txt3);font-family:'SF Mono','Fira Code',monospace}
+
+/* Log */
+.log-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;margin-top:8px;min-height:0}
+.log{flex:1;overflow-y:auto;background:var(--bg0);border:1px solid var(--border);border-radius:var(--r2);padding:6px 8px;font-family:'SF Mono','Fira Code',monospace;font-size:10px;line-height:1.5;color:var(--txt3)}
+.log .ok{color:var(--green)}.log .er{color:var(--red)}.log .ts{color:var(--txt3);opacity:.6}
+
+/* Right panel */
+.right{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg0)}
+.rarea{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;position:relative}
+.rph{text-align:center;color:var(--txt3)}
+.rph .ico{font-size:56px;margin-bottom:12px;opacity:.15;font-style:normal}
+.rph .txt{font-size:14px}
+.rcont{position:relative;display:none;max-width:100%;max-height:100%}
+.rcont img{max-width:100%;max-height:calc(100vh - 180px);border-radius:var(--r);box-shadow:0 4px 40px rgba(0,0,0,.5)}
+
+/* Compare toolbar */
+.cmp-bar{display:none;align-items:center;justify-content:center;gap:8px;padding:10px;background:var(--bg1);border-top:1px solid var(--border);flex-shrink:0}
+.cmp-bar.on{display:flex}
+.cmp-btn{padding:5px 14px;border:1px solid var(--border);border-radius:var(--r2);background:var(--bg2);color:var(--txt2);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+.cmp-btn:hover{border-color:var(--border-hi);color:var(--txt)}
+.cmp-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* Comparison slider */
+.cmp-wrap{position:relative;display:none;border-radius:var(--r);box-shadow:0 4px 40px rgba(0,0,0,.5);cursor:ew-resize;user-select:none;max-width:100%;max-height:calc(100vh - 200px);overflow:hidden}
+.cmp-wrap.on{display:inline-block}
+.cmp-wrap img{display:block;pointer-events:none}
+.cmp-wrap .cmp-bg{width:100%;height:auto;max-height:calc(100vh - 200px);object-fit:contain}
+.cmp-wrap .cmp-fg{position:absolute;top:0;left:0;height:100%;width:50%;overflow:hidden;object-fit:cover;object-position:left}
+.cmp-wrap .cmp-line{position:absolute;top:0;width:2px;height:100%;background:var(--accent);pointer-events:none;z-index:2}
+.cmp-wrap .cmp-handle{position:absolute;top:50%;width:36px;height:36px;border-radius:50%;background:var(--accent);border:3px solid #fff;transform:translate(-50%,-50%);pointer-events:none;z-index:3;box-shadow:0 2px 12px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center}
+.cmp-wrap .cmp-handle::before{content:'⟨ ⟩';color:#fff;font-size:11px;font-weight:700;letter-spacing:-2px}
+.cmp-label{position:absolute;bottom:8px;padding:3px 10px;background:rgba(0,0,0,.7);color:#fff;font-size:10px;font-weight:600;border-radius:20px;pointer-events:none;z-index:4;backdrop-filter:blur(4px)}
+.cmp-label.lb{left:8px}.cmp-label.lr{right:8px}
+
+/* Side by side */
+.sbs-wrap{display:none;gap:16px;align-items:center;justify-content:center;max-width:100%;max-height:calc(100vh - 200px)}
+.sbs-wrap.on{display:flex}
+.sbs-wrap .sbs-col{flex:1;display:flex;flex-direction:column;align-items:center;max-width:calc(50% - 8px)}
+.sbs-wrap .sbs-col img{width:100%;height:auto;max-height:calc(100vh - 220px);object-fit:contain;border-radius:var(--r);box-shadow:0 4px 40px rgba(0,0,0,.5)}
+.sbs-wrap .sbs-col .sbs-lbl{margin-top:6px;font-size:10px;color:var(--txt3);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+
+/* Loading */
+.loadov{position:absolute;inset:0;background:rgba(9,9,11,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:10;border-radius:var(--r);backdrop-filter:blur(4px)}
+.loadov.on{display:flex}
+.spinner{width:32px;height:32px;border:2.5px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loadtxt{font-size:12px;color:var(--txt2)}
+
+/* Info bar */
+.ibar{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:var(--bg1);border-top:1px solid var(--border);font-size:11px;color:var(--txt3);flex-shrink:0}
+.ibar .sts{display:flex;gap:14px;flex-wrap:wrap}
+.ibar .st{display:flex;align-items:center;gap:3px}
+.ibar .st .v{color:var(--txt);font-weight:600}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:var(--r2);font-size:12px;color:#fff;z-index:100;transform:translateY(80px);opacity:0;transition:all .25s;font-weight:500}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.ok{background:var(--green)}.toast.er{background:var(--red)}
+
+/* Mobile & Tablet */
+@media(max-width:768px){
+  .hdr{flex-wrap:wrap;gap:8px;padding:10px 14px}
+  .hdr .tabs{margin-left:0;width:100%;justify-content:center}
+  .main{flex-direction:column}
+  .left{width:100%;min-width:0;max-height:55vh;border-right:none;border-bottom:1px solid var(--border);overflow-y:auto}
+  .right{min-height:40vh}
+  .ibar .sts{gap:8px;flex-wrap:wrap;justify-content:center}
+  .ibar{padding:8px 12px;font-size:10px}
+  .sec{padding:8px 12px}
+  .btn{padding:6px;font-size:11px}
+  .btns{gap:4px;margin-top:6px}
+  .cmp-bar{padding:6px}
+  .cmp-btn{padding:4px 10px;font-size:10px}
+  .rarea{padding:12px}
+}
+@media(max-width:480px){
+  .hdr .logo{font-size:15px}
+  .hdr .tag{font-size:9px;padding:2px 6px}
+  .hdr .tab{padding:4px 10px;font-size:11px}
+  .left{max-height:50vh}
+  .rarea{padding:8px}
+  .input-row{flex-direction:column;gap:4px}
+  .input-row .btn-sm{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div class="logo"><b>Upscale</b> WebUI</div>
+    <div class="tag">AI UPSCALER</div>
+    <div class="tabs">
+      <div class="tab active" data-tab="single">Single</div>
+      <div class="tab" data-tab="batch">Batch</div>
+      <div class="tab" data-tab="benchmark">Benchmark</div>
+    </div>
+  </div>
+  <!-- Single Tab -->
+  <div class="main tab-panel" id="panel-single">
+    <div class="left">
+      <!-- Image -->
+      <div class="sec">
+        <div class="sec-title"><span class="dot"></span>Source Image</div>
+        <div class="dz" id="dz">
+          <div class="ico">+</div>
+          <div class="txt">Drop image or click</div>
+          <div class="sub">PNG, JPG, WEBP</div>
+          <input type="file" id="fi" accept="image/*">
+        </div>
+      </div>
+      <!-- Settings -->
+      <div class="sec">
+        <div class="sec-title"><span class="dot"></span>Settings</div>
+        <div class="f">
+          <div class="f-label">Model</div>
+          <select id="selModel"><option>Loading...</option></select>
+          <div class="f-hint" id="modelHint"></div>
+        </div>
+        <div class="f">
+          <div class="f-label">Tile Size</div>
+          <select id="selTile">
+            <option value="0">Auto (best for VRAM)</option>
+            <option value="-1">No Tile (full image)</option>
+            <option value="128">128</option>
+            <option value="256">256</option>
+            <option value="384">384</option>
+            <option value="512" selected>512</option>
+            <option value="768">768</option>
+            <option value="1024">1024</option>
+          </select>
+          <div class="f-hint">Auto picks largest that fits VRAM</div>
+        </div>
+        <div class="f">
+          <div class="f-label">Background</div>
+          <select id="selBg">
+            <option value="none">None (keep original)</option>
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select>
+          <div class="f-hint">For transparent images: composite onto background before upscale</div>
+        </div>
+        <div class="f">
+          <div class="f-label">Device</div>
+          <select id="selDev">
+            <option value="auto">Auto (best available)</option>
+            <option value="gpu">GPU (CUDA)</option>
+            <option value="intel">Intel GPU (DirectML)</option>
+            <option value="openvino">Intel GPU (OpenVINO)</option>
+            <option value="cpu">CPU</option>
+          </select>
+          <div class="f-hint">CPU is slower but uses no VRAM</div>
+        </div>
+      </div>
+      <!-- Actions + Log -->
+      <div class="sec">
+        <button class="btn btn-p" id="btnUp" disabled>Upscale</button>
+        <div class="prog" id="prog">
+          <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+          <div class="prog-txt" id="progTxt"></div>
+        </div>
+        <div class="btns">
+          <button class="btn btn-s" id="btnDl" disabled>Download</button>
+          <button class="btn btn-s" id="btnGpu">Clear GPU</button>
+          <button class="btn btn-s" id="btnRst">Reset</button>
+        </div>
+        <div class="log-wrap">
+          <div class="sec-title" style="margin-top:4px"><span class="dot"></span>Log</div>
+          <div class="log" id="logEl"></div>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="rarea" id="rarea">
+        <div class="rph" id="ph">
+          <div class="ico">*</div>
+          <div class="txt">Result appears here</div>
+        </div>
+        <div class="rcont" id="rcont">
+          <img id="rimg" alt="Result">
+        </div>
+        <div class="cmp-wrap" id="cmpWrap">
+          <img id="cmpBg" class="cmp-bg" alt="Result">
+          <img id="cmpFg" class="cmp-fg" alt="Original">
+          <div class="cmp-line" id="cmpLine"></div>
+          <div class="cmp-handle" id="cmpHandle"></div>
+          <div class="cmp-label lb">Original</div>
+          <div class="cmp-label lr">Upscaled</div>
+        </div>
+        <div class="sbs-wrap" id="sbsWrap">
+          <div class="sbs-col"><img id="sbsOrig" alt="Original"><div class="sbs-lbl">Original</div></div>
+          <div class="sbs-col"><img id="sbsResult" alt="Upscaled"><div class="sbs-lbl">Upscaled</div></div>
+        </div>
+        <div class="loadov" id="lo">
+          <div class="spinner"></div>
+          <div class="loadtxt" id="loTxt">Processing...</div>
+        </div>
+      </div>
+      <div class="cmp-bar" id="cmpBar">
+        <button class="cmp-btn active" data-mode="single">Single</button>
+        <button class="cmp-btn" data-mode="slider">Slider</button>
+        <button class="cmp-btn" data-mode="sidebyside">Side by Side</button>
+      </div>
+      <div class="ibar">
+        <div class="sts">
+          <div class="st">Input: <span class="v" id="iIn">-</span></div>
+          <div class="st">Output: <span class="v" id="iOut">-</span></div>
+          <div class="st">Scale: <span class="v" id="iScale">-</span></div>
+          <div class="st">Time: <span class="v" id="iTime">-</span></div>
+          <div class="st">Speed: <span class="v" id="iSpeed">-</span></div>
+          <div class="st">Device: <span class="v" id="iDev">-</span></div>
+          <div class="st">VRAM: <span class="v" id="iVram">-</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Tab -->
+  <div class="main tab-panel" id="panel-batch" style="display:none">
+    <div class="left">
+      <!-- Source Folder -->
+      <div class="sec">
+        <div class="sec-title"><span class="dot"></span>Source Folder</div>
+        <div class="f">
+          <div class="f-label">Path</div>
+          <div class="input-row">
+            <input type="text" id="batchSrc" class="txt-input" placeholder="C:\images\input">
+            <button class="btn-sm" id="browseSrc">Browse</button>
+          </div>
+          <div class="f-hint">Folder with images to upscale</div>
+        </div>
+      </div>
+      <!-- Dest Folder -->
+      <div class="sec">
+        <div class="sec-title"><span class="dot"></span>Destination Folder</div>
+        <div class="f">
+          <div class="f-label">Path</div>
+          <div class="input-row">
+            <input type="text" id="batchDst" class="txt-input" placeholder="C:\images\output">
+            <button class="btn-sm" id="browseDst">Browse</button>
+          </div>
+          <div class="f-hint">Will be created if not exists</div>
+        </div>
+        <div class="f">
+          <div class="f-label">Filename Suffix</div>
+          <input type="text" id="batchSuffix" class="txt-input" placeholder="_4x" value="_4x">
+          <div class="f-hint">Added to output filename (e.g. photo.png -> photo_4x.png)</div>
+        </div>
+      </div>
+      <!-- Settings -->
+      <div class="sec">
+        <div class="sec-title"><span class="dot"></span>Settings</div>
+        <div class="f">
+          <div class="f-label">Model</div>
+          <select id="selModelB"><option>Loading...</option></select>
+        </div>
+        <div class="f">
+          <div class="f-label">Tile Size</div>
+          <select id="selTileB">
+            <option value="0">Auto (best for VRAM)</option>
+            <option value="-1">No Tile (full image)</option>
+            <option value="128">128</option>
+            <option value="256">256</option>
+            <option value="384">384</option>
+            <option value="512" selected>512</option>
+            <option value="768">768</option>
+            <option value="1024">1024</option>
+          </select>
+        </div>
+        <div class="f">
+          <div class="f-label">Background</div>
+          <select id="selBgB">
+            <option value="none">None (keep original)</option>
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select>
+        </div>
+        <div class="f">
+          <div class="f-label">Device</div>
+          <select id="selDevB">
+            <option value="auto">Auto (best available)</option>
+            <option value="gpu">GPU (CUDA)</option>
+            <option value="intel">Intel GPU (DirectML)</option>
+            <option value="openvino">Intel GPU (OpenVINO)</option>
+            <option value="cpu">CPU</option>
+          </select>
+        </div>
+      </div>
+      <!-- Actions + Log -->
+      <div class="sec">
+        <button class="btn btn-p" id="btnBatch" disabled>Start Batch Upscale</button>
+        <div class="prog" id="progB">
+          <div class="prog-bar"><div class="prog-fill" id="progFillB"></div></div>
+          <div class="prog-txt" id="progTxtB"></div>
+        </div>
+        <div class="btns">
+          <button class="btn btn-s" id="btnBatchFolder">Open Output</button>
+          <button class="btn btn-s" id="btnBatchRst">Reset</button>
+        </div>
+        <div class="log-wrap">
+          <div class="sec-title" style="margin-top:4px"><span class="dot"></span>Log</div>
+          <div class="log" id="logElB"></div>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="rarea">
+        <div class="rph">
+          <div class="ico">*</div>
+          <div class="txt">Batch results will appear here</div>
+        </div>
+        <div class="loadov" id="loB">
+          <div class="spinner"></div>
+          <div class="loadtxt" id="loTxtB">Processing...</div>
+        </div>
+      </div>
+      <div class="ibar">
+        <div class="sts">
+          <div class="st">Images: <span class="v" id="iBTotal">-</span></div>
+          <div class="st">Status: <span class="v" id="iBDone">-</span></div>
+          <div class="st">Time: <span class="v" id="iBTime">-</span></div>
+        </div>
+        <button class="btn-sm" id="ibarOpenDst">Open Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Benchmark Tab -->
+  <div class="main tab-panel" id="panel-benchmark" style="display:none">
+    <div class="left">
+      <!-- Test Image -->
+      <div class="sec">
+        <div class="sec-title"><span class="dot"></span>Test Image</div>
+        <div class="dz" id="benchDz">
+          <div class="ico">+</div>
+          <div class="txt">Drop image or click</div>
+          <div class="sub">PNG, JPG, WEBP</div>
+          <input type="file" id="benchFi" accept="image/*">
+        </div>
+      </div>
+      <!-- Output Folder -->
+      <div class="sec">
+        <div class="sec-title"><span class="dot"></span>Output Folder</div>
+        <div class="f">
+          <div class="f-label">Path</div>
+          <div class="input-row">
+            <input type="text" id="benchDst" class="txt-input" placeholder="C:\benchmarks\output">
+            <button class="btn-sm" id="browseBench">Browse</button>
+          </div>
+          <div class="f-hint">All model results saved here</div>
+        </div>
+      </div>
+      <!-- Settings -->
+      <div class="sec">
+        <div class="sec-title"><span class="dot"></span>Settings</div>
+        <div class="f">
+          <div class="f-label">Tile Size</div>
+          <select id="selTileBench">
+            <option value="-1">No Tile (auto-downscale)</option>
+            <option value="0">Auto (best for VRAM)</option>
+            <option value="512" selected>512</option>
+          </select>
+          <div class="f-hint">No Tile: tries full image, auto-downscales on OOM</div>
+        </div>
+        <div class="f">
+          <div class="f-label">Background</div>
+          <select id="selBgBench">
+            <option value="none">None (keep original)</option>
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select>
+        </div>
+        <div class="f">
+          <div class="f-label">Device</div>
+          <select id="selDevBench">
+            <option value="auto">Auto (GPU then CPU)</option>
+            <option value="gpu">GPU only</option>
+            <option value="intel">Intel GPU (DirectML)</option>
+            <option value="openvino">Intel GPU (OpenVINO)</option>
+            <option value="cpu">CPU only</option>
+          </select>
+          <div class="f-hint">Auto: tries GPU, falls back to CPU on OOM</div>
+        </div>
+      </div>
+      <!-- Actions + Log -->
+      <div class="sec">
+        <button class="btn btn-p" id="btnBench" disabled>Start Benchmark</button>
+        <div class="prog" id="progBench">
+          <div class="prog-bar"><div class="prog-fill" id="progFillBench"></div></div>
+          <div class="prog-txt" id="progTxtBench"></div>
+        </div>
+        <div class="btns">
+          <button class="btn btn-s" id="btnBenchFolder">Open Folder</button>
+          <button class="btn btn-s" id="btnBenchRst">Reset</button>
+        </div>
+        <div class="log-wrap">
+          <div class="sec-title" style="margin-top:4px"><span class="dot"></span>Log</div>
+          <div class="log" id="logElBench"></div>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="rarea">
+        <div class="rph">
+          <div class="ico">*</div>
+          <div class="txt">Benchmark results will appear here</div>
+        </div>
+        <div class="loadov" id="loBench">
+          <div class="spinner"></div>
+          <div class="loadtxt" id="loTxtBench">Processing...</div>
+        </div>
+      </div>
+      <div class="ibar">
+        <div class="sts">
+          <div class="st">Models: <span class="v" id="iBenchTotal">-</span></div>
+          <div class="st">OK: <span class="v" id="iBenchOK">-</span></div>
+          <div class="st">Failed: <span class="v" id="iBenchFail">-</span></div>
+          <div class="st">Time: <span class="v" id="iBenchTime">-</span></div>
+        </div>
+        <button class="btn-sm" id="ibarOpenBench">Open Folder</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Folder Picker Modal -->
+<div class="modal-overlay" id="folderModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="title" id="folderModalTitle">Select Folder</div>
+      <button class="modal-close" id="folderModalClose">&times;</button>
+    </div>
+    <div class="modal-path">
+      <input type="text" id="folderModalPath" placeholder="Enter path...">
+      <button class="btn-sm" id="folderModalGo">Go</button>
+    </div>
+    <div class="modal-body" id="folderModalList"></div>
+    <div class="modal-footer">
+      <button class="btn btn-s" id="folderModalCancel">Cancel</button>
+      <button class="btn btn-p" id="folderModalSelect">Select</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const dz=$('#dz'),fi=$('#fi'),sel=$('#selModel'),selTile=$('#selTile'),selBg=$('#selBg'),selDev=$('#selDev');
+const btnUp=$('#btnUp'),btnDl=$('#btnDl'),btnRst=$('#btnRst'),btnGpu=$('#btnGpu');
+const ph=$('#ph'),rcont=$('#rcont'),rimg=$('#rimg'),lo=$('#lo'),loTxt=$('#loTxt');
+const prog=$('#prog'),progFill=$('#progFill'),progTxt=$('#progTxt');
+const logEl=$('#logEl');
+const cmpBar=$('#cmpBar'),cmpWrap=$('#cmpWrap'),cmpBg=$('#cmpBg'),cmpFg=$('#cmpFg'),cmpLine=$('#cmpLine'),cmpHandle=$('#cmpHandle');
+const sbsWrap=$('#sbsWrap'),sbsOrig=$('#sbsOrig'),sbsResult=$('#sbsResult');
+
+let file=null,lastFn=null,startTs=0,timerInt=null;
+let cmpMode='single',origB64=null,resultB64=null;
+let cmpDragging=false;
+
+// Toast
+function toast(m,t='ok'){const e=$('#toast');e.textContent=m;e.className='toast '+t+' show';setTimeout(()=>e.className='toast',3000)}
+
+// Log
+function log(msg,cls=''){
+  const t=new Date().toLocaleTimeString('en-GB',{hour12:false});
+  logEl.innerHTML+=`<div><span class="ts">[${t}]</span> <span class="${cls}">${msg}</span></div>`;
+  logEl.scrollTop=logEl.scrollHeight;
+}
+
+// Compare mode switching
+cmpBar.querySelectorAll('.cmp-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    cmpBar.querySelectorAll('.cmp-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    cmpMode=btn.dataset.mode;
+    applyCmpMode();
+  });
+});
+
+function applyCmpMode(){
+  rcont.style.display='none';
+  cmpWrap.classList.remove('on');
+  sbsWrap.classList.remove('on');
+  if(!origB64||!resultB64)return;
+  if(cmpMode==='single'){
+    rcont.style.display='block';
+  }else if(cmpMode==='slider'){
+    cmpWrap.classList.add('on');
+    cmpBg.src='data:image/png;base64,'+resultB64;
+    cmpFg.src='data:image/png;base64,'+origB64;
+    // Wait for images to load then set initial position
+    cmpBg.onload=()=>setCmpPos(0.5);
+  }else if(cmpMode==='sidebyside'){
+    sbsWrap.classList.add('on');
+    sbsOrig.src='data:image/png;base64,'+origB64;
+    sbsResult.src='data:image/png;base64,'+resultB64;
+  }
+}
+
+function setCmpPos(pct){
+  pct=Math.max(0,Math.min(1,pct));
+  const w=cmpWrap.offsetWidth;
+  const x=pct*w;
+  cmpFg.style.width=x+'px';
+  cmpLine.style.left=x+'px';
+  cmpHandle.style.left=x+'px';
+}
+
+// Slider drag
+cmpWrap.addEventListener('mousedown',e=>{cmpDragging=true;cmpMove(e)});
+cmpWrap.addEventListener('touchstart',e=>{cmpDragging=true;cmpMove(e)},{passive:true});
+document.addEventListener('mousemove',e=>{if(cmpDragging)cmpMove(e)});
+document.addEventListener('touchmove',e=>{if(cmpDragging)cmpMove(e)},{passive:true});
+document.addEventListener('mouseup',()=>cmpDragging=false);
+document.addEventListener('touchend',()=>cmpDragging=false);
+
+function cmpMove(e){
+  const rect=cmpWrap.getBoundingClientRect();
+  const cx=e.touches?e.touches[0].clientX:e.clientX;
+  const pct=(cx-rect.left)/rect.width;
+  setCmpPos(pct);
+}
+
+// Load models
+const DEFAULT_MODEL = 'realesr-general-x4v3.pth';
+async function loadModels(){
+  try{
+    const r=await fetch('/api/models');const d=await r.json();
+    sel.innerHTML='';
+    let defaultIdx = 0;
+    d.models.forEach((m,i)=>{
+      const o=document.createElement('option');
+      o.value=m.id;o.textContent=m.name;
+      sel.appendChild(o);
+      if(m.name===DEFAULT_MODEL) defaultIdx=i;
+    });
+    sel.selectedIndex=defaultIdx;
+    if(d.models.length) updateHint();
+  }catch(e){sel.innerHTML='<option>Error</option>'}
+}
+loadModels();
+sel.addEventListener('change',updateHint);
+function updateHint(){
+  const o=sel.options[sel.selectedIndex];
+  if(o) $('#modelHint').textContent=o.textContent;
+}
+
+// Check DirectML/OpenVINO availability and hide options if not available
+async function checkBackends(){
+  try{
+    const r=await fetch('/api/gpu-info');const d=await r.json();
+    ['selDev','selDevB','selDevBench'].forEach(id=>{
+      const s=document.getElementById(id);
+      if(!s)return;
+      for(let i=s.options.length-1;i>=0;i--){
+        if(s.options[i].value==='intel' && !d.directml) s.remove(i);
+        if(s.options[i].value==='openvino' && !d.openvino) s.remove(i);
+      }
+    });
+  }catch(e){}
+}
+checkBackends();
+
+// Drop zone
+dz.addEventListener('click',()=>fi.click());
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');if(e.dataTransfer.files.length)pick(e.dataTransfer.files[0])});
+fi.addEventListener('change',()=>{if(fi.files.length)pick(fi.files[0])});
+
+function pick(f){
+  if(!f.type.startsWith('image/')){toast('Only images','er');return}
+  file=f;
+  const r=new FileReader();
+  r.onload=e=>{
+    dz.innerHTML=`<img src="${e.target.result}"><input type="file" id="fi" accept="image/*">`;
+    dz.classList.add('has');
+    dz.querySelector('input').addEventListener('change',()=>{if(dz.querySelector('input').files.length)pick(dz.querySelector('input').files[0])});
+    const img=new Image();
+    img.onload=()=>{$('#iIn').textContent=`${img.width}x${img.height} (${((img.width*img.height)/1e6).toFixed(2)} MP)`};
+    img.src=e.target.result;
+  };
+  r.readAsDataURL(f);
+  btnUp.disabled=false;
+}
+
+// Timer
+function startTimer(){
+  startTs=Date.now();
+  timerInt=setInterval(()=>{
+    const s=((Date.now()-startTs)/1000).toFixed(1);
+    $('#iTime').textContent=s+'s';
+  },100);
+}
+function stopTimer(){if(timerInt){clearInterval(timerInt);timerInt=null}}
+
+// Upscale
+btnUp.addEventListener('click',async()=>{
+  if(!file)return;
+  btnUp.disabled=true;btnDl.disabled=true;
+  lo.classList.add('on');loTxt.textContent='Uploading...';
+  prog.classList.add('on');progFill.style.width='5%';progTxt.textContent='Preparing...';
+  const mName=sel.options[sel.selectedIndex].textContent;
+  const bgVal=selBg.value;
+  const devVal=selDev.value;
+  const bgInfo=bgVal!=='none'?` | bg: ${bgVal}`:'';
+  const tileVal=selTile.value;
+  const tileName=tileVal==='0'?'Auto':tileVal==='-1'?'No Tile':tileVal;
+  log(`Start: ${file.name} | model: ${mName} | tile: ${tileName} | device: ${devVal}${bgInfo}`);
+  startTimer();
+
+  const fd=new FormData();
+  fd.append('file',file);fd.append('model',sel.value);fd.append('tile_size',selTile.value);
+  fd.append('bg_mode',selBg.value);fd.append('device',selDev.value);
+
+  try{
+    progFill.style.width='20%';loTxt.textContent='Processing...';progTxt.textContent='Sending to server...';
+    const r=await fetch('/api/upscale-compare',{method:'POST',body:fd});
+    progFill.style.width='80%';
+
+    if(!r.ok){const e=await r.json();throw new Error(e.detail||'Failed')}
+
+    const d=await r.json();
+    progFill.style.width='100%';progTxt.textContent='Done!';
+    stopTimer();
+
+    origB64=d.original;
+    resultB64=d.result;
+    rimg.src='data:image/png;base64,'+d.result;
+    ph.style.display='none';
+    cmpBar.classList.add('on');
+
+    // Reset to single mode
+    cmpBar.querySelectorAll('.cmp-btn').forEach(b=>b.classList.remove('active'));
+    cmpBar.querySelector('[data-mode="single"]').classList.add('active');
+    cmpMode='single';
+    rcont.style.display='block';
+
+    lastFn=d.filename;
+
+    $('#iOut').textContent=d.result_size;
+    $('#iScale').textContent=d.scale+'x';
+    $('#iTime').textContent=d.elapsed+'s';
+    $('#iSpeed').textContent=d.speed;
+    $('#iDev').textContent=d.device;
+
+    btnDl.disabled=false;
+    log(`Done: ${d.original_size} -> ${d.result_size}, ${d.scale}x, tile: ${d.tile_used}, ${d.elapsed}s, ${d.speed}, device: ${d.device}, model: ${mName}`,'ok');
+    toast(`${mName}: ${d.scale}x on ${d.device} tile ${d.tile_used} in ${d.elapsed}s`);
+
+    // Show VRAM info
+    try{
+      const gi=await(await fetch('/api/gpu-info')).json();
+      if(gi.cuda) $('#iVram').textContent=`${gi.allocated_mb}/${gi.total_mb} MB`;
+      else $('#iVram').textContent='N/A';
+    }catch(e){}
+  }catch(e){
+    stopTimer();
+    log('ERROR: '+e.message,'er');
+    toast(e.message,'er');
+  }finally{
+    lo.classList.remove('on');
+    setTimeout(()=>{prog.classList.remove('on');progFill.style.width='0'},1500);
+    btnUp.disabled=false;
+  }
+});
+
+// Download
+btnDl.addEventListener('click',()=>{
+  if(!lastFn)return;
+  const a=document.createElement('a');
+  a.href='/api/download/'+encodeURIComponent(lastFn);a.download=lastFn;a.click();
+});
+
+// Reset
+btnRst.addEventListener('click',()=>{
+  file=null;lastFn=null;origB64=null;resultB64=null;
+  dz.classList.remove('has');
+  dz.innerHTML='<div class="ico">+</div><div class="txt">Drop image or click</div><div class="sub">PNG, JPG, WEBP</div><input type="file" id="fi" accept="image/*">';
+  dz.querySelector('input').addEventListener('change',()=>{if(dz.querySelector('input').files.length)pick(dz.querySelector('input').files[0])});
+  ph.style.display='';rcont.style.display='none';
+  cmpBar.classList.remove('on');
+  cmpWrap.classList.remove('on');
+  sbsWrap.classList.remove('on');
+  btnUp.disabled=true;btnDl.disabled=true;
+  ['iIn','iOut','iScale','iTime','iSpeed','iDev','iVram'].forEach(id=>$('#'+id).textContent='-');
+  logEl.innerHTML='';stopTimer();
+});
+
+// Clear GPU
+btnGpu.addEventListener('click',async()=>{
+  btnGpu.disabled=true;
+  log('Clearing GPU memory...');
+  try{
+    // Get info before clear
+    const info=await(await fetch('/api/gpu-info')).json();
+    if(info.cuda) log(`Before: ${info.allocated_mb} MB allocated, ${info.cached_models} models cached`);
+
+    const r=await fetch('/api/clear-gpu',{method:'POST'});
+    const d=await r.json();
+
+    // Get info after clear
+    const info2=await(await fetch('/api/gpu-info')).json();
+    if(info2.cuda) log(`After: ${info2.allocated_mb} MB allocated, ${info2.cached_models} models cached`,'ok');
+    toast('GPU memory cleared');
+  }catch(e){
+    log('ERROR: '+e.message,'er');
+    toast(e.message,'er');
+  }finally{
+    btnGpu.disabled=false;
+  }
+});
+
+// === TABS ===
+const tabs=document.querySelectorAll('.hdr .tab');
+const panels=document.querySelectorAll('.tab-panel');
+tabs.forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    tabs.forEach(t=>t.classList.remove('active'));
+    panels.forEach(p=>p.style.display='none');
+    tab.classList.add('active');
+    document.getElementById('panel-'+tab.dataset.tab).style.display='';
+  });
+});
+
+// === BATCH MODE ===
+const batchSrc=$('#batchSrc'),batchDst=$('#batchDst'),batchSuffix=$('#batchSuffix');
+const selModelB=$('#selModelB'),selTileB=$('#selTileB'),selBgB=$('#selBgB'),selDevB=$('#selDevB');
+const btnBatch=$('#btnBatch'),btnBatchFolder=$('#btnBatchFolder'),btnBatchRst=$('#btnBatchRst');
+const loB=$('#loB'),loTxtB=$('#loTxtB'),progB=$('#progB'),progFillB=$('#progFillB'),progTxtB=$('#progTxtB');
+const logElB=$('#logElB');
+
+function logB(msg,cls=''){
+  const t=new Date().toLocaleTimeString('en-GB',{hour12:false});
+  logElB.innerHTML+=`<div><span class="ts">[${t}]</span> <span class="${cls}">${msg}</span></div>`;
+  logElB.scrollTop=logElB.scrollHeight;
+}
+
+// Load models for batch tab
+async function loadModelsB(){
+  try{
+    const r=await fetch('/api/models');const d=await r.json();
+    selModelB.innerHTML='';
+    let defaultIdx=0;
+    d.models.forEach((m,i)=>{
+      const o=document.createElement('option');
+      o.value=m.id;o.textContent=m.name;
+      selModelB.appendChild(o);
+      if(m.name===DEFAULT_MODEL) defaultIdx=i;
+    });
+    selModelB.selectedIndex=defaultIdx;
+    updateBatchBtn();
+  }catch(e){selModelB.innerHTML='<option>Error</option>'}
+}
+loadModelsB();
+
+function updateBatchBtn(){
+  btnBatch.disabled=!batchSrc.value.trim();
+}
+batchSrc.addEventListener('input',updateBatchBtn);
+
+// Auto-fill dest from src
+batchSrc.addEventListener('change',()=>{
+  if(batchSrc.value.trim() && !batchDst.value.trim()){
+    batchDst.value=batchSrc.value.trim()+'\\output';
+  }
+});
+
+// Batch upscale
+btnBatch.addEventListener('click',async()=>{
+  const src=batchSrc.value.trim();
+  if(!src)return;
+  const dst=batchDst.value.trim()||src+'\\output';
+  btnBatch.disabled=true;
+  loB.classList.add('on');loTxtB.textContent='Processing...';
+  progB.classList.add('on');progFillB.style.width='0%';progTxtB.textContent='Starting...';
+
+  const mName=selModelB.options[selModelB.selectedIndex].textContent;
+  logB(`Start batch: ${src} -> ${dst} | model: ${mName} | suffix: ${batchSuffix.value}`);
+
+  const rareaB=$('#panel-batch .rarea');
+  rareaB.innerHTML=`<div style="text-align:center;color:var(--txt3);padding:20px"><div class="spinner" style="margin:0 auto 12px;width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite"></div><div style="font-size:14px">Processing images...</div><div id="batchProgress" style="margin-top:8px;font-size:12px;color:var(--txt2)">Waiting...</div></div>`;
+
+  const fd=new FormData();
+  fd.append('source_dir',src);
+  fd.append('dest_dir',dst);
+  fd.append('model',selModelB.value);
+  fd.append('tile_size',selTileB.value);
+  fd.append('bg_mode',selBgB.value);
+  fd.append('device',selDevB.value);
+  fd.append('suffix',batchSuffix.value);
+
+  try{
+    const r=await fetch('/api/batch-upscale',{method:'POST',body:fd});
+    if(!r.ok){const e=await r.json();throw new Error(e.detail||'Failed')}
+
+    const reader=r.body.getReader();
+    const decoder=new TextDecoder();
+    let buffer='';
+    let eventType=null;
+    let totalCount=0;
+
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buffer+=decoder.decode(value,{stream:true});
+
+      const lines=buffer.split('\n');
+      buffer=lines.pop()||'';
+
+      for(const line of lines){
+        if(line.startsWith('event: ')){
+          eventType=line.slice(7).trim();
+        }else if(line.startsWith('data: ')&&eventType){
+          try{
+            const data=JSON.parse(line.slice(6));
+
+            if(eventType==='start'){
+              totalCount=data.total;
+              progTxtB.textContent=`0/${totalCount}`;
+              if($('#batchProgress'))$('#batchProgress').textContent=`0/${totalCount}`;
+            }else if(eventType==='progress'){
+              const pct=Math.round((data.current-1)/totalCount*100);
+              progFillB.style.width=pct+'%';
+              progTxtB.textContent=`${data.current}/${totalCount} - ${data.file}`;
+              if($('#batchProgress'))$('#batchProgress').textContent=`${data.current}/${totalCount} - ${data.file}`;
+              loTxtB.textContent=`${data.current}/${totalCount}`;
+            }else if(eventType==='file_done'){
+              const pct=Math.round(data.current/totalCount*100);
+              progFillB.style.width=pct+'%';
+              progTxtB.textContent=`${data.current}/${totalCount} - Done`;
+              if($('#batchProgress'))$('#batchProgress').textContent=`${data.current}/${totalCount} - ${data.file} (${data.elapsed}s)`;
+
+              logB(`  [${data.current}/${totalCount}] ${data.file} -> ${data.output} (${data.result_size}, ${data.elapsed}s, ${data.speed}, ${data.device}, tile ${data.tile})`);
+
+              let grid=rareaB.querySelector('.batch-grid');
+              if(!grid){
+                rareaB.innerHTML='';
+                grid=document.createElement('div');
+                grid.className='batch-grid';
+                grid.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%';
+                rareaB.appendChild(grid);
+              }
+              const fullPath=dst.replace(/\\/g,'/')+'/'+data.output;
+              const item=document.createElement('div');
+              item.className='batch-thumb';
+              item.dataset.path=fullPath;
+              item.style.cssText='position:relative;border-radius:var(--r2);overflow:hidden;background:var(--bg2);cursor:pointer';
+              item.title=`${data.file}\n${data.result_size}\n${data.elapsed}s, ${data.speed}, ${data.device}`;
+              item.innerHTML=`<img src="data:image/png;base64,${data.thumb}" style="width:100%;height:auto;display:block;aspect-ratio:1;object-fit:cover"><div style="position:absolute;bottom:0;left:0;right:0;padding:3px 5px;background:rgba(0,0,0,.7);font-size:9px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${data.file}</div><div style="position:absolute;top:3px;right:3px;padding:2px 5px;background:rgba(99,102,241,.85);border-radius:10px;font-size:9px;color:#fff;font-weight:600">${data.elapsed}s</div>`;
+              grid.appendChild(item);
+
+            }else if(eventType==='file_error'){
+              logB(`ERROR [${data.current}/${totalCount}] ${data.file}: ${data.error}`,'er');
+            }else if(eventType==='done'){
+              loB.classList.remove('on');
+              progFillB.style.width='100%';
+              progTxtB.textContent=`Done: ${data.completed}/${data.total}`;
+
+              const avgPerFile=data.completed?(data.elapsed/data.completed).toFixed(1):'-';
+              $('#iBTotal').textContent=`${data.completed}/${data.total}`;
+              $('#iBDone').textContent=data.errors?`${data.errors} errors`:'OK';
+              $('#iBTime').textContent=`${data.elapsed}s (avg ${avgPerFile}s)`;
+
+              logB(`Done: ${data.completed}/${data.total} success, ${data.errors} errors, ${data.elapsed}s`,'ok');
+              logB(`Average: ${avgPerFile}s per image`, 'ok');
+              if(data.error_list.length) data.error_list.forEach(e=>logB(`ERROR: ${e.file}: ${e.error}`,'er'));
+
+              toast(`Batch: ${data.completed}/${data.total} in ${data.elapsed}s`);
+            }
+          }catch(parseErr){}
+          eventType=null;
+        }
+      }
+    }
+  }catch(e){
+    logB('ERROR: '+e.message,'er');
+    toast(e.message,'er');
+    rareaB.innerHTML=`<div class="rph"><div class="ico" style="color:var(--red)">!</div><div class="txt" style="color:var(--red)">${e.message}</div></div>`;
+  }finally{
+    btnBatch.disabled=false;
+    setTimeout(()=>{progB.classList.remove('on');progFillB.style.width='0'},2000);
+  }
+});
+
+// Open output folder
+btnBatchFolder.addEventListener('click',async()=>{
+  const p=batchDst.value.trim()||batchSrc.value.trim()+'\\output';
+  if(!p)return;
+  try{
+    await fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({path:p,mode:'folder'})});
+  }catch(e){logB('ERROR: '+e.message,'er')}
+});
+
+// Click on batch thumbnail to open file
+document.addEventListener('click',e=>{
+  const thumb=e.target.closest('.batch-thumb');
+  if(!thumb)return;
+  const path=thumb.dataset.path;
+  if(!path)return;
+  fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({path:path,mode:'file'})})
+    .catch(err=>logB('ERROR: '+err.message,'er'));
+});
+
+// Open folder from info bar
+$('#ibarOpenDst').addEventListener('click',async()=>{
+  const p=batchDst.value.trim()||batchSrc.value.trim()+'\\output';
+  if(!p)return;
+  try{
+    await fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({path:p,mode:'folder'})});
+  }catch(e){logB('ERROR: '+e.message,'er')}
+});
+
+// Batch reset
+btnBatchRst.addEventListener('click',()=>{
+  batchSrc.value='';batchDst.value='';batchSuffix.value='_4x';
+  btnBatch.disabled=true;
+  ['iBTotal','iBDone','iBTime'].forEach(id=>$('#'+id).textContent='-');
+  logElB.innerHTML='';
+  const rareaB=$('#panel-batch .rarea');
+  rareaB.innerHTML=`<div class="rph"><div class="ico">*</div><div class="txt">Batch results will appear here</div></div>`;
+});
+
+// === BENCHMARK MODE ===
+const benchDz=$('#benchDz'),benchFi=$('#benchFi'),benchDst=$('#benchDst');
+const selTileBench=$('#selTileBench'),selBgBench=$('#selBgBench'),selDevBench=$('#selDevBench');
+const btnBench=$('#btnBench'),btnBenchFolder=$('#btnBenchFolder'),btnBenchRst=$('#btnBenchRst');
+const loBench=$('#loBench'),loTxtBench=$('#loTxtBench');
+const progBench=$('#progBench'),progFillBench=$('#progFillBench'),progTxtBench=$('#progTxtBench');
+const logElBench=$('#logElBench');
+
+let benchFile=null;
+
+function logBench(msg,cls=''){
+  const t=new Date().toLocaleTimeString('en-GB',{hour12:false});
+  logElBench.innerHTML+=`<div><span class="ts">[${t}]</span> <span class="${cls}">${msg}</span></div>`;
+  logElBench.scrollTop=logElBench.scrollHeight;
+}
+
+// Drop zone for benchmark
+benchDz.addEventListener('click',()=>benchFi.click());
+benchDz.addEventListener('dragover',e=>{e.preventDefault();benchDz.classList.add('over')});
+benchDz.addEventListener('dragleave',()=>benchDz.classList.remove('over'));
+benchDz.addEventListener('drop',e=>{e.preventDefault();benchDz.classList.remove('over');if(e.dataTransfer.files.length)benchPick(e.dataTransfer.files[0])});
+benchFi.addEventListener('change',()=>{if(benchFi.files.length)benchPick(benchFi.files[0])});
+
+function benchPick(f){
+  if(!f.type.startsWith('image/')){toast('Only images','er');return}
+  benchFile=f;
+  const r=new FileReader();
+  r.onload=e=>{
+    benchDz.innerHTML=`<img src="${e.target.result}" style="max-width:100%;max-height:80px;border-radius:var(--r2);display:block;margin:0 auto"><input type="file" id="benchFi" accept="image/*">`;
+    benchDz.classList.add('has');
+    benchDz.querySelector('input').addEventListener('change',()=>{if(benchDz.querySelector('input').files.length)benchPick(benchDz.querySelector('input').files[0])});
+  };
+  r.readAsDataURL(f);
+  btnBench.disabled=false;
+  if(benchDst.value.trim())benchDst.dispatchEvent(new Event('input'));
+}
+
+// Browse button for benchmark
+$('#browseBench').addEventListener('click',async()=>{
+  const path=await pickFolder();
+  if(path)benchDst.value=path;
+});
+
+// Benchmark button
+btnBench.addEventListener('click',async()=>{
+  if(!benchFile)return;
+  const dst=benchDst.value.trim()||'C:\\benchmarks\\output';
+  btnBench.disabled=true;
+  loBench.classList.add('on');loTxtBench.textContent='Loading models...';
+  progBench.classList.add('on');progFillBench.style.width='0%';progTxtBench.textContent='Starting...';
+
+  logBench(`Start benchmark: ${benchFile.name} -> ${dst} | tile: ${selTileBench.options[selTileBench.selectedIndex].text} | device: ${selDevBench.value}`);
+
+  const rareaBench=$('#panel-benchmark .rarea');
+  rareaBench.innerHTML=`<div style="text-align:center;color:var(--txt3);padding:20px"><div class="spinner" style="margin:0 auto 12px;width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite"></div><div style="font-size:14px">Testing all models...</div><div id="benchProgress" style="margin-top:8px;font-size:12px;color:var(--txt2)">Loading...</div></div>`;
+
+  const fd=new FormData();
+  fd.append('file',benchFile);
+  fd.append('dest_dir',dst);
+  fd.append('tile_size',selTileBench.value);
+  fd.append('bg_mode',selBgBench.value);
+  fd.append('device',selDevBench.value);
+
+  let okCount=0,errCount=0,timeoutCount=0,totalModels=0;
+
+  try{
+    const r=await fetch('/api/benchmark',{method:'POST',body:fd});
+    if(!r.ok){const e=await r.json();throw new Error(e.detail||'Failed')}
+
+    const reader=r.body.getReader();
+    const decoder=new TextDecoder();
+    let buffer='';
+    let eventType=null;
+
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buffer+=decoder.decode(value,{stream:true});
+
+      const lines=buffer.split('\n');
+      buffer=lines.pop()||'';
+
+      for(const line of lines){
+        if(line.startsWith('event: ')){
+          eventType=line.slice(7).trim();
+        }else if(line.startsWith('data: ')&&eventType){
+          try{
+            const data=JSON.parse(line.slice(6));
+
+            if(eventType==='start'){
+              totalModels=data.total;
+              $('#iBenchTotal').textContent=totalModels;
+              progTxtBench.textContent=`0/${totalModels}`;
+              if($('#benchProgress'))$('#benchProgress').textContent=`0/${totalModels} models`;
+            }else if(eventType==='progress'){
+              const pct=Math.round((data.current-1)/totalModels*100);
+              progFillBench.style.width=pct+'%';
+              progTxtBench.textContent=`${data.current}/${totalModels} - ${data.model}`;
+              loTxtBench.textContent=`${data.current}/${totalModels}`;
+              if($('#benchProgress'))$('#benchProgress').textContent=`${data.current}/${totalModels} - ${data.model} (${data.status})`;
+              logBench(`[${data.current}/${totalModels}] ${data.model}: ${data.status}`);
+            }else if(eventType==='file_done'){
+              okCount++;
+              $('#iBenchOK').textContent=okCount;
+              const pct=Math.round(data.current/totalModels*100);
+              progFillBench.style.width=pct+'%';
+              progTxtBench.textContent=`${data.current}/${totalModels} - OK`;
+              if($('#benchProgress'))$('#benchProgress').textContent=`${data.current}/${totalModels} - ${data.model} (${data.elapsed}s, ${data.device})`;
+
+              logBench(`  OK: ${data.elapsed}s, ${data.device}, tile=${data.tile}, ${data.speed}`,'ok');
+
+              let grid=rareaBench.querySelector('.bench-grid');
+              if(!grid){
+                rareaBench.innerHTML='';
+                grid=document.createElement('div');
+                grid.className='bench-grid';
+                grid.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%';
+                rareaBench.appendChild(grid);
+              }
+              const fullPath=dst.replace(/\\/g,'/')+'/'+data.output;
+              const item=document.createElement('div');
+              item.className='batch-thumb';
+              item.dataset.path=fullPath;
+              item.style.cssText='position:relative;border-radius:var(--r2);overflow:hidden;background:var(--bg2);cursor:pointer';
+              item.title=`${data.model}\n${data.result_size}\n${data.elapsed}s, ${data.speed}, ${data.device}`;
+              item.innerHTML=`<img src="data:image/png;base64,${data.thumb}" style="width:100%;height:auto;display:block;aspect-ratio:1;object-fit:cover"><div style="position:absolute;bottom:0;left:0;right:0;padding:3px 5px;background:rgba(0,0,0,.8);font-size:8px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${data.model}</div><div style="position:absolute;top:3px;right:3px;padding:2px 4px;background:rgba(34,197,94,.85);border-radius:8px;font-size:8px;color:#fff;font-weight:600">${data.elapsed}s</div>`;
+              grid.appendChild(item);
+
+            }else if(eventType==='file_error'){
+              errCount++;
+              $('#iBenchFail').textContent=errCount;
+              logBench(`  ERROR: ${data.error}`,'er');
+            }else if(eventType==='done'){
+              loBench.classList.remove('on');
+              progFillBench.style.width='100%';
+              timeoutCount=data.timeouts||0;
+
+              const avgPerModel=data.completed?(data.elapsed/data.completed).toFixed(1):'-';
+              $('#iBenchOK').textContent=data.completed;
+              $('#iBenchFail').textContent=`${data.errors+data.timeouts}`;
+              $('#iBenchTime').textContent=`${data.elapsed}s`;
+
+              logBench(`Done: ${data.completed}/${data.total} OK, ${data.errors} errors, ${data.timeouts} timeouts, ${data.elapsed}s`,'ok');
+              logBench(`Average: ${avgPerModel}s per model`, 'ok');
+
+              toast(`Benchmark: ${data.completed}/${data.total} in ${data.elapsed}s`);
+            }
+          }catch(parseErr){}
+          eventType=null;
+        }
+      }
+    }
+  }catch(e){
+    logBench('ERROR: '+e.message,'er');
+    toast(e.message,'er');
+    rareaBench.innerHTML=`<div class="rph"><div class="ico" style="color:var(--red)">!</div><div class="txt" style="color:var(--red)">${e.message}</div></div>`;
+  }finally{
+    btnBench.disabled=false;
+    setTimeout(()=>{progBench.classList.remove('on');progFillBench.style.width='0'},2000);
+  }
+});
+
+// Open benchmark folder
+btnBenchFolder.addEventListener('click',async()=>{
+  const p=benchDst.value.trim()||'C:\\benchmarks\\output';
+  if(!p)return;
+  try{
+    await fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({path:p,mode:'folder'})});
+  }catch(e){}
+});
+
+$('#ibarOpenBench').addEventListener('click',async()=>{
+  const p=benchDst.value.trim()||'C:\\benchmarks\\output';
+  if(!p)return;
+  try{
+    await fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({path:p,mode:'folder'})});
+  }catch(e){}
+});
+
+// Benchmark reset
+btnBenchRst.addEventListener('click',()=>{
+  benchFile=null;
+  benchDst.value='';
+  benchDz.classList.remove('has');
+  benchDz.innerHTML='<div class="ico">+</div><div class="txt">Drop image or click</div><div class="sub">PNG, JPG, WEBP</div><input type="file" id="benchFi" accept="image/*">';
+  benchDz.querySelector('input').addEventListener('change',()=>{if(benchDz.querySelector('input').files.length)benchPick(benchDz.querySelector('input').files[0])});
+  btnBench.disabled=true;
+  ['iBenchTotal','iBenchOK','iBenchFail','iBenchTime'].forEach(id=>$('#'+id).textContent='-');
+  logElBench.innerHTML='';
+  const rareaBench=$('#panel-benchmark .rarea');
+  rareaBench.innerHTML='<div class="rph"><div class="ico">*</div><div class="txt">Benchmark results will appear here</div></div>';
+});
+
+// === FOLDER PICKER MODAL ===
+const folderModal=$('#folderModal'),folderModalPath=$('#folderModalPath');
+const folderModalList=$('#folderModalList'),folderModalTitle=$('#folderModalTitle');
+let folderCallback=null,folderCurrentPath='';
+
+async function openFolderPicker(title,callback,startPath){
+  folderCallback=callback;
+  folderCurrentPath=startPath||'';
+  folderModalTitle.textContent=title||'Select Folder';
+  folderModal.classList.add('on');
+  await loadFolderList(folderCurrentPath);
+}
+
+async function loadFolderList(path){
+  try{
+    const r=await fetch('/api/list-dir?path='+encodeURIComponent(path));
+    const d=await r.json();
+    if(d.error){folderModalList.innerHTML=`<div class="modal-item" style="color:var(--red)">${d.error}</div>`;return}
+    folderCurrentPath=d.path||'';
+    folderModalPath.value=folderCurrentPath;
+
+    let html='';
+    // Parent directory
+    if(d.parent && d.parent!==d.path){
+      html+=`<div class="modal-item parent" data-path="${d.parent.replace(/"/g,'&quot;')}"><span class="ico">...</span>Parent directory</div>`;
+    }
+    // Drives (Windows)
+    if(d.drives && d.drives.length){
+      d.drives.forEach(dr=>{
+        html+=`<div class="modal-item" data-path="${dr.replace(/"/g,'&quot;')}"><span class="ico">Drive</span>${dr}</div>`;
+      });
+    }
+    // Subdirectories
+    if(d.dirs && d.dirs.length){
+      d.dirs.forEach(name=>{
+        const full=(folderCurrentPath?folderCurrentPath+'\\':'')+name;
+        html+=`<div class="modal-item" data-path="${full.replace(/"/g,'&quot;')}"><span class="ico">Folder</span>${name}</div>`;
+      });
+    }
+    if(!html) html='<div class="modal-item" style="color:var(--txt3)">No subfolders</div>';
+    folderModalList.innerHTML=html;
+  }catch(e){
+    folderModalList.innerHTML=`<div class="modal-item" style="color:var(--red)">Error: ${e.message}</div>`;
+  }
+}
+
+// Click on folder item
+folderModalList.addEventListener('click',e=>{
+  const item=e.target.closest('.modal-item');
+  if(!item)return;
+  const path=item.dataset.path;
+  if(path) loadFolderList(path);
+});
+
+// Go button / Enter in path input
+$('#folderModalGo').addEventListener('click',()=>loadFolderList(folderModalPath.value.trim()));
+folderModalPath.addEventListener('keydown',e=>{if(e.key==='Enter')loadFolderList(folderModalPath.value.trim())});
+
+// Select button
+$('#folderModalSelect').addEventListener('click',()=>{
+  if(folderCallback) folderCallback(folderCurrentPath);
+  folderModal.classList.remove('on');
+});
+
+// Close / Cancel
+$('#folderModalClose').addEventListener('click',()=>folderModal.classList.remove('on'));
+$('#folderModalCancel').addEventListener('click',()=>folderModal.classList.remove('on'));
+folderModal.addEventListener('click',e=>{if(e.target===folderModal)folderModal.classList.remove('on')});
+
+// Browse buttons - native OS folder picker
+async function pickFolder(){
+  try{
+    const r=await fetch('/api/pick-folder');
+    const d=await r.json();
+    return d.path||'';
+  }catch(e){return ''}
+}
+
+$('#browseSrc').addEventListener('click',async()=>{
+  const path=await pickFolder();
+  if(path){batchSrc.value=path;updateBatchBtn()}
+});
+$('#browseDst').addEventListener('click',async()=>{
+  const path=await pickFolder();
+  if(path)batchDst.value=path;
+});
+</script>
+</body>
+</html>

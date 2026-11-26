@@ -1,0 +1,85 @@
+# =============================================================================
+# UpscaleLite — repository ignore rules
+# Binaries, caches, logs and local-only tooling are excluded.
+# Model weights are NOT stored in this repository: put them into
+# models/upscale_models/ (see README.md).
+# =============================================================================
+
+# --- Python bytecode and caches --------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# --- Virtual environments ---------------------------------------------------
+venv/
+.venv/
+env/
+ENV/
+python_embed/
+
+# --- Model weights and generated ONNX artifacts -----------------------------
+# Weights are distributed by their original authors, not by this repo.
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.onnx.data
+models/onnx_models/
+
+# --- Runtime output ---------------------------------------------------------
+# The folder itself is kept via .gitkeep, its content is not.
+outputs/*
+!outputs/.gitkeep
+
+# --- Logs and runtime state -------------------------------------------------
+*.log
+*.pid
+.upscale_server.pid
+temp/
+tmp/
+*.tmp
+
+# --- AI agent artifacts (local only) ---------------------------------------
+# Chat history, agent rules/context and tool settings are not part of the app.
+.mimocode/
+.claude/
+.dsh/
+.agents/
+.cursor/
+AGENTS.md
+CLAUDE.md
+RULES.md
+PROJECT_CONTEXT.md
+CHAT-HISTORY.md
+
+# --- Secrets -----------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- OS and IDE --------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+.vs/
+*.suo
+*.user
+*.swp

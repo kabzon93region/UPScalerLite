@@ -1,0 +1,4 @@
+{
+    "path_upscale_models": "models/upscale_models",
+    "path_outputs": "outputs"
+}
